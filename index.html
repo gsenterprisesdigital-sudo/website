@@ -405,32 +405,6 @@ const gs30 = (()=>{
  const key='gs_analytics_consent_v30', sk='gs_analytics_session_v30';
  let consent=false,session=null,prepared=null,lastSearch='',lastSearchAt=0,action=false,source='home',viewed='',galleryProduct=null,zoomed=false,rate=[];
  const uuid=()=>globalThis.crypto?.randomUUID?.()||null;
- // Google Analytics 4: use existing optional analytics consent.
- let gaStarted=false;
- function gaConsent(allowed){
-  try{
-   if(!allowed){window['ga-disable-G-5CF73ZM6JW']=true;return;}
-   window['ga-disable-G-5CF73ZM6JW']=false;
-   if(gaStarted)return;
-   window.dataLayer=window.dataLayer||[];
-   window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
-   window.gtag('js',new Date());
-   window.gtag('config','G-5CF73ZM6JW',{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
-   const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id=G-5CF73ZM6JW';document.head.appendChild(tag);gaStarted=true;
-  }catch(e){}
- }
- function gaEvent(type,p,extra){
-  try{if(!consent)return;gaConsent(true);if(!gaStarted)return;
-   const names={homepage_view:'page_view',website_visit:'page_view',product_view:'view_item',product_image_view:'product_image_click',product_image_zoom:'product_image_zoom',product_variant_select:'select_item',add_to_cart:'add_to_cart',remove_from_cart:'remove_from_cart',quantity_increase:'add_to_cart',quantity_decrease:'remove_from_cart',buy_now_click:'buy_now',cart_opened:'view_cart',category_click:'view_item_list',subcategory_click:'view_item_list',brand_selection:'brand_view',product_search:'catalog_search',no_result_search:'search_no_results',banner_click:'banner_click',checkout_started:'begin_checkout',whatsapp_order_click:'whatsapp_click',whatsapp_click:'whatsapp_click',wishlist_add:'add_to_wishlist',wishlist_remove:'remove_from_wishlist'};
-   const name=names[type];if(!name)return;
-   const params={page_location:location.origin+location.pathname};
-   if(p)params.items=[{item_id:String(p.id),item_name:String(p.name||''),item_category:String(p.category||''),item_brand:String(p.brand||'')}];
-   if(extra.category)params.item_list_name=String(extra.category);
-   if(Number.isFinite(extra.result_count))params.result_count=extra.result_count;
-   window.gtag('event',name,params);
-  }catch(e){}
- }
-
  try{consent=localStorage.getItem(key)==='yes'}catch{}
  function sid(){if(session)return session;try{session=sessionStorage.getItem(sk);if(!session){session=uuid();if(session)sessionStorage.setItem(sk,session)}}catch{session=uuid()}return session}
  function page(){return $('galleryDialog').open?'gallery':$('productDialog').open?'product':$('cartDialog').open?'cart':category?'category':query?'search':'home'}
@@ -441,7 +415,6 @@ const gs30 = (()=>{
  const cleanURL=v=>{try{const u=new URL(v);return clean(u.origin+u.pathname,2000)}catch{return null}};
  const landing=cleanURL(location.href),referrer=cleanURL(document.referrer);
  function event(type,p=null,extra={}){
-  gaEvent(type,p,extra);
   const name=mapping[type];if(!name||!consent||!sid()||!navigator.onLine)return;
   try{const now=Date.now();rate=rate.filter(t=>now-t<60000);if(rate.length>=100)return;
   const data={action:type,variant:p?clean(packLabel(p),240):undefined,source_page:source||page(),...extra};
@@ -456,7 +429,7 @@ const gs30 = (()=>{
   }catch(e){console.warn('GS analytics payload error:',e.name)}
  }
  function visit(){source='home';event('homepage_view')}
- function setConsent(v){consent=v;gaConsent(v);try{localStorage.setItem(key,v?'yes':'no');if(!v)sessionStorage.removeItem(sk)}catch{}if(!v){generation++;session=null;rate=[];lastSent.clear()}else visit();privacyText.textContent=v?'Optional analytics: allowed.':'Optional analytics: off.';}
+ function setConsent(v){consent=v;try{localStorage.setItem(key,v?'yes':'no');if(!v)sessionStorage.removeItem(sk)}catch{}if(!v){generation++;session=null;rate=[];lastSent.clear()}else visit();privacyText.textContent=v?'Optional analytics: allowed.':'Optional analytics: off.';}
  const privacy=document.createElement('div');privacy.className='gs30-privacy';const privacyText=document.createElement('span');privacyText.textContent=consent?'Optional analytics: allowed.':'Optional analytics: off.';const privacyButton=document.createElement('button');privacyButton.id='gs30Privacy';privacyButton.type='button';privacyButton.textContent='Cookie preferences';privacyButton.onclick=()=>showCookiePreferences();privacy.append(privacyText,privacyButton);document.querySelector('footer').append(privacy);
  function showCookiePreferences(){if(document.getElementById('gs35CookieBanner'))return;const prompt=document.createElement('section');prompt.id='gs35CookieBanner';prompt.setAttribute('role','region');prompt.setAttribute('aria-labelledby','gs35CookieTitle');prompt.innerHTML='<div class="gs35-cookie-heading"><span aria-hidden="true">&#127850;</span><strong id="gs35CookieTitle">Cookies &amp; Privacy</strong></div><p>We use essential browser storage to remember your cart and preferences. With your permission, we also use optional analytics to understand how you browse, search and shop, and improve your experience.</p><div class="gs35-cookie-actions"><button type="button" data-consent="no">Reject optional</button><button type="button" data-consent="yes">Accept all</button></div><small>You can change your choice in Cookie preferences at any time.</small>';prompt.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{setConsent(btn.dataset.consent==='yes');prompt.remove();});document.body.append(prompt);}
  try{if(!['yes','no'].includes(localStorage.getItem(key)))showCookiePreferences()}catch{showCookiePreferences()}
